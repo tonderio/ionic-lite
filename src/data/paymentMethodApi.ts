@@ -1,3 +1,4 @@
+import { apiKeyHeaders } from "../helpers/authHeader";
 import {
   buildPublicAppError,
 } from "../shared/utils/appError";
@@ -17,12 +18,13 @@ export async function fetchCustomerPaymentMethods(
 ): Promise<IPaymentMethodResponse> {
   const queryString = new URLSearchParams(params).toString();
 
+  const url = `${coreBaseUrl}${API_ENDPOINTS.CORE_PAYMENT_METHODS}?${queryString}`;
   const response = await fetch(
-    `${coreBaseUrl}${API_ENDPOINTS.CORE_PAYMENT_METHODS}?${queryString}`,
+    url,
     {
       method: "GET",
       headers: {
-        Authorization: `Token ${apiKey}`,
+        ...apiKeyHeaders(apiKey, url),
         "Content-Type": "application/json",
       },
       signal,

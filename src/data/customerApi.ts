@@ -1,3 +1,4 @@
+import { apiKeyHeaders } from "../helpers/authHeader";
 import {CustomerRegisterResponse} from "../types/responses";
 import {fromCoreCustomer, buildSupportError} from "../helpers/coreSupport";
 import {ISupportTarget} from "../types/core";
@@ -27,7 +28,7 @@ export async function registerOrFetchCustomer(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Token ${apiKey}`,
+      ...apiKeyHeaders(apiKey, url),
     },
     signal: signal,
     body: JSON.stringify(data),

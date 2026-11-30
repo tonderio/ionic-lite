@@ -1,5 +1,6 @@
 import { createTelemetry, type SdkName, type TelemetryClient } from "@tonder.io/client-telemetry";
 import { API_ENDPOINTS, getApiBaseUrl } from "../shared/constants/apiEndpoints";
+import { authorizationHeader } from "./authHeader";
 import { AppError } from "../shared/utils/appError";
 
 type Mode = "production" | "sandbox" | "stage" | "development";
@@ -22,11 +23,12 @@ export function createSdkTelemetry(
   apiKey: string,
   sdkInfo: { name: string; version: string },
 ): TelemetryClient {
+  const endpoint = `${getApiBaseUrl(mode)}${API_ENDPOINTS.TELEMETRY}`;
   return createTelemetry({
     sdk: { name: telemetrySdkName(sdkInfo.name), version: sdkInfo.version },
     env: mode,
-    endpoint: `${getApiBaseUrl(mode)}${API_ENDPOINTS.TELEMETRY}`,
-    getAuthorization: () => `Token ${apiKey}`,
+    endpoint,
+    getAuthorization: () => authorizationHeader(apiKey, endpoint),
   });
 }
 

@@ -1,7 +1,6 @@
+import { authorizationHeader, SDK_APP_ORIGIN } from "../helpers/authHeader";
 import { API_ENDPOINTS } from "../shared/constants/apiEndpoints";
 import { buildCoreProcessBody } from "../helpers/corePayment";
-
-export const SDK_APP_ORIGIN = "sdk/ionic";
 
 export type CoreAnswer = { status: number; statusText?: string; body: any };
 
@@ -15,11 +14,12 @@ export async function createCorePayment(
   payment: ReturnType<typeof buildCoreProcessBody>,
   requestId: string,
 ): Promise<CoreAnswer> {
-  const response = await fetch(`${coreBaseUrl}${API_ENDPOINTS.CORE_PROCESS}`, {
+  const url = `${coreBaseUrl}${API_ENDPOINTS.CORE_PROCESS}`;
+  const response = await fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Token ${apiKey}`,
+      Authorization: authorizationHeader(apiKey, url),
       "X-App-Origin": SDK_APP_ORIGIN,
       "X-Request-Id": requestId,
     },

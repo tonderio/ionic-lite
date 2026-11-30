@@ -28,6 +28,21 @@ describe("3DS verify credential", () => {
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Token the-api-key");
   });
 
+  it("sends a pk_ key as Bearer to a core verify URL and as Token to a legacy one", async () => {
+    const checkout = new LiteCheckout({ mode: "stage", apiKey: "pk_live_abc" });
+    const store = (url: string, engine: string) =>
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ url, engine, expires: Date.now() + 60_000 }));
+
+    store("/transactions/v1/payments/55", "core");
+    await checkout.process3ds.verifyTransactionStatus();
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer pk_live_abc");
+    expect(fetchMock.mock.calls[0][1].headers["X-App-Origin"]).toBe("sdk/ionic");
+
+    store(VERIFY_PATH, "legacy");
+    await checkout.process3ds.verifyTransactionStatus();
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe("Token pk_live_abc");
+  });
+
   it("uses the deprecated apiKeyTonder when it is the only key passed", async () => {
     const checkout = new LiteCheckout({
       mode: "stage",

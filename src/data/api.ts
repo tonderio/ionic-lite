@@ -1,3 +1,4 @@
+import { apiKeyHeaders } from "../helpers/authHeader";
 import { API_ENDPOINTS } from "../shared/constants/apiEndpoints";
 import { fromCorePaymentMethods, buildSupportError } from "../helpers/coreSupport";
 import { ErrorKeyEnum } from "../shared/enum/ErrorKeyEnum";
@@ -6,12 +7,13 @@ import {
 } from "../shared/utils/appError";
 
 export async function getCustomerAPMs(coreBaseUrl: string, publicApiKeyTonder: string, query: string = "?status=active&page_size=10000&country=México", signal:  AbortSignal | null | undefined = null) {
+    const url = `${coreBaseUrl}${API_ENDPOINTS.CORE_PAYMENT_METHODS}${query}`;
     const response = await fetch(
-        `${coreBaseUrl}${API_ENDPOINTS.CORE_PAYMENT_METHODS}${query}`,
+        url,
         {
             method: 'GET',
             headers: {
-                Authorization: `Token ${publicApiKeyTonder}`,
+                ...apiKeyHeaders(publicApiKeyTonder, url),
                 'Content-Type': 'application/json'
             },
             signal

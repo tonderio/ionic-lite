@@ -179,13 +179,21 @@ const liteCheckout = new LiteCheckout(options);
 
 | Property | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
-| `apiKey` | `string` | **Required** | — | Public API key from the Tonder Dashboard |
+| `apiKey` | `string` | **Required** | — | Public API key from the Tonder Dashboard (see [Which key to use](#which-key-to-use)) |
 | `mode` | `'stage' \| 'production'` | **Required** | `'stage'` | Target environment |
 | `returnUrl` | `string` | **Required for 3DS** | — | URL to which 3DS redirects return after authentication |
 | `callBack` | `(response) => void` | Optional | `undefined` | Called after a successful payment or card enrollment |
 | `customization` | `ILiteCustomizationOptions` | Optional | `undefined` | Styles, labels, placeholders, and redirect behavior |
 | `events` | `ICardFormEvents` | Optional | `undefined` | `onChange` / `onFocus` / `onBlur` callbacks per field |
 | `tdsIframeId` | `string` | Optional | `'tdsIframe'` | DOM `id` of the 3DS `<iframe>` element |
+
+#### Which key to use
+
+- **Business not enabled for the core:** use the API key you already have. Every call sends `Authorization: Token <key>`.
+- **Business enabled for the core:** you can configure the v2 public key (prefix `pk_`) instead. Calls to the payments API (`.../transactions/v1/...`) then send `Authorization: Bearer <pk_ key>` and `X-App-Origin: sdk/ionic`, which the payments API requires to accept a browser key's payment.
+- Telemetry (`.../telemetry/...`) takes a `pk_` key as `Authorization: Bearer <pk_ key>` too, without `X-App-Origin`.
+- A `pk_` key sent to any other Tonder endpoint (legacy API), and a v1 key on any endpoint, keep `Authorization: Token <key>`.
+- Secure-token routes are unchanged: `Authorization: Bearer <secureToken>` plus `User-Token`.
 
 **Full example:**
 
@@ -764,7 +772,7 @@ interface IStartCheckoutResponse {
 
 When the business configuration the SDK reads at start-up says `core_payments_enabled: true` for your business, card payments (new card and saved card) and the alternative payment methods `OxxoPay`, `MercadoPago`, `SafetyPayCash`, `SafetyPayTransfer`, `Neosurf`, `QR`, `Transfer` and `Spei` (in any case, without surrounding spaces) are charged by Tonder's payments API instead of the legacy flow. Nothing changes in your integration: same key, same `payment()` arguments, same resolved object, same `callBack`, same rejection details, same statuses.
 
-- The payment is sent to `POST /transactions/v1/process` with `Authorization: Token <apiKey>` and the header `X-App-Origin: sdk/ionic`, and one `X-Request-Id` per `payment()` call. Cart `items` and `metadata` travel in that request. No `orders` or `business/<id>/payments` request is made.
+- The payment is sent to `POST /transactions/v1/process` with `Authorization: Token <apiKey>` (`Bearer <apiKey>` for a `pk_` key, see [Which key to use](#which-key-to-use)) and the header `X-App-Origin: sdk/ionic`, and one `X-Request-Id` per `payment()` call. Cart `items` and `metadata` travel in that request. No `orders` or `business/<id>/payments` request is made.
 - The payments API's answer is turned back into the `checkout-router` body described in [6.4](#64-payment-response-reference), so `payment()` resolves, or rejects with `error.details`, exactly as before.
 - Card On File payments go to the payments API like any saved card: the payments API decides the subscription charge itself. A `payment_method` of `CARD` (any case) is a card payment on the payments API path; any other alternative payment method keeps using the legacy flow whatever the flag says. An alternative payment method sends your `payment_method` as you wrote it and your `apm_config`, and the buyer is redirected as on the legacy flow. A `Spei` payment (any case) is sent as `SPEI` without your `apm_config`, and resolves `Pending` with the same fields as on the legacy flow: `next_action.redirect_to_url.url` (the `/spei` page of the checkout) is redirected to, or opened in your `tdsIframe`, exactly as for `OxxoPay`, and the top-level `clabe` and `bank_name` are returned untouched. `is_apm` of the verified transaction is `true` for any type but `CARD` and `APPLE_PAY`. A failed verification of a payment charged by the payments API rejects with `FETCH_TRANSACTION_ERROR`, and for such a payment `verify3dsTransaction()` never follows its challenge again.
 - The request also carries the customer's `phone` and `identification` and the browser information (`browser_info`) the legacy flow sent.
@@ -792,7 +800,7 @@ The calls around a payment follow the same business configuration as 6.5. Nothin
 
 ### 6.7 Usage telemetry
 
-The SDK reports how it is used to Tonder (`POST <payments API base URL>/telemetry/v1/events`, authorized with `Authorization: Token <apiKey>`), so deprecated methods can be retired with data and a failing payment step is seen before merchants report it. Nothing changes in your integration.
+The SDK reports how it is used to Tonder (`POST <payments API base URL>/telemetry/v1/events`, authorized with `Authorization: Token <apiKey>`, or `Bearer <apiKey>` for a `pk_` key, without `X-App-Origin`), so deprecated methods can be retired with data and a failing payment step is seen before merchants report it. Nothing changes in your integration.
 
 - **What it sends:** the SDK name (`ionic-lite`) and version, the environment, a random session id, the name of each public method called (deprecated methods are always reported), and for the payment steps (`start`, `customer`, `charge` and the final `payment` result) the outcome, duration, HTTP status, error code, payment method type (`CARD`), the operation id and the `X-Request-Id` the SDK sent to the payments API, which joins the event with the payments API's own trace. It also reports when a 3DS challenge is shown.
 - **What it never sends:** buyer data (name, email, phone, identification), card data, the customer id, the page URL, errors' messages or stacks, and payment requests or responses. The merchant is the one of the API key; it is not in the event body.
