@@ -1,3 +1,4 @@
+import { apiKeyHeaders } from "../helpers/authHeader";
 import { GetBusinessResponse } from "../types/responses";
 import { API_ENDPOINTS } from "../shared/constants/apiEndpoints";
 import { ErrorKeyEnum } from "../shared/enum/ErrorKeyEnum";
@@ -8,12 +9,11 @@ export async function fetchBusiness(
   apiKey: string,
   signal: AbortSignal,
 ): Promise<GetBusinessResponse> {
+  const url = `${coreBaseUrl}${API_ENDPOINTS.CORE_BUSINESS_CONFIG}`;
   const response = await fetch(
-    `${coreBaseUrl}${API_ENDPOINTS.CORE_BUSINESS_CONFIG}`,
+    url,
     {
-      headers: {
-        Authorization: `Token ${apiKey}`,
-      },
+      headers: apiKeyHeaders(apiKey, url),
       signal,
     },
   );

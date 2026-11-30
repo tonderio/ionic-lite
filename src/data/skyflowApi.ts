@@ -1,3 +1,4 @@
+import { apiKeyHeaders } from "../helpers/authHeader";
 import { buildSupportError } from "../helpers/coreSupport";
 import { API_ENDPOINTS } from "../shared/constants/apiEndpoints";
 import { ErrorKeyEnum } from "../shared/enum/ErrorKeyEnum";
@@ -10,11 +11,10 @@ export async function getVaultToken(
   apiKey: string,
   signal = null,
 ) {
-  const response = await fetch(`${coreBaseUrl}${API_ENDPOINTS.CORE_VAULT_TOKEN}`, {
+  const url = `${coreBaseUrl}${API_ENDPOINTS.CORE_VAULT_TOKEN}`;
+  const response = await fetch(url, {
     method: "GET",
-    headers: {
-      Authorization: `Token ${apiKey}`,
-    },
+    headers: apiKeyHeaders(apiKey, url),
     signal: signal,
   });
 

@@ -1,3 +1,4 @@
+import { apiKeyHeaders } from "../helpers/authHeader";
 import { sanitize3dsMarkup } from "../helpers/sanitize3dsMarkup"
 import { isHttpsUrl } from "../helpers/safeUrl"
 import { ErrorKeyEnum } from "../shared/enum/ErrorKeyEnum"
@@ -278,7 +279,7 @@ export class ThreeDSHandler {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Token ${this.apiKey}`,
+        ...apiKeyHeaders(this.apiKey ?? "", url),
       },
       // body: JSON.stringify(data),
     });
