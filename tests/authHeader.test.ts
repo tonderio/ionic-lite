@@ -1,4 +1,4 @@
-import { authorizationHeader } from "../src/helpers/authHeader";
+import { apiKeyHeaders, authorizationHeader } from "../src/helpers/authHeader";
 import { fetchBusiness } from "../src/data/businessApi";
 import { createCorePayment } from "../src/data/coreApi";
 import { registerOrFetchCustomer } from "../src/data/customerApi";
@@ -29,8 +29,14 @@ describe("authorizationHeader", () => {
     expect(authorizationHeader("abcdef123", `${CORE}/transactions/v1/process`)).toBe("Token abcdef123");
   });
 
-  it("keeps Token for a pk_ key on the telemetry endpoint", () => {
-    expect(authorizationHeader(PK, `${CORE}/telemetry/v1/events`)).toBe(`Token ${PK}`);
+  it("sends Bearer for a pk_ key on the telemetry endpoint and keeps Token for a v1 key", () => {
+    expect(authorizationHeader(PK, `${CORE}/telemetry/v1/events`)).toBe(`Bearer ${PK}`);
+    expect(authorizationHeader(PK, `${CORE}/telemetry`)).toBe(`Bearer ${PK}`);
+    expect(authorizationHeader("v1key", `${CORE}/telemetry/v1/events`)).toBe("Token v1key");
+  });
+
+  it("sends no X-App-Origin to telemetry", () => {
+    expect(apiKeyHeaders(PK, `${CORE}/telemetry/v1/events`)).toEqual({ Authorization: `Bearer ${PK}` });
   });
 
   it("judges the final URL, not a bare host", () => {

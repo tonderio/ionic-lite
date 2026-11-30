@@ -68,6 +68,17 @@ describe("SDK telemetry with the shared client", () => {
     expect(batches[0].init.headers.Authorization).toBe(`Token ${API_KEY}`);
   });
 
+  it("sends a pk_ key to telemetry as Bearer and no X-App-Origin", async () => {
+    const mock = installFetch();
+    const checkout = new LiteCheckout({ mode: "stage", apiKey: "pk_live_abc", returnUrl: "https://shop.example.com/done", callBack: jest.fn() });
+    await checkout.injectCheckout();
+
+    const { batches } = await sentEvents(mock, checkout);
+
+    expect(batches[0].init.headers.Authorization).toBe("Bearer pk_live_abc");
+    expect(batches[0].init.headers["X-App-Origin"]).toBeUndefined();
+  });
+
   it("reports a method call at the entry of a public method, deprecated ones flagged", async () => {
     const mock = installFetch();
     const checkout = build();

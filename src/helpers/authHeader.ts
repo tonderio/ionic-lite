@@ -1,19 +1,23 @@
 const CORE_API_PATH = "/transactions/v1";
+// Telemetry goes through the same authorizer: a pk_ key is a Bearer there too, but its CORS does not allow X-App-Origin.
+const TELEMETRY_PATH = "/telemetry";
 const PUBLIC_KEY_V2_PREFIX = "pk_";
 // The core refuses a browser credential's payment creation unless X-App-Origin names a first-party client (sdk/*).
 export const SDK_APP_ORIGIN = "sdk/ionic";
 
-function isCoreApiUrl(url: string): boolean {
+function isUnderPath(url: string, base: string): boolean {
   try {
     const { pathname } = new URL(url);
-    return pathname === CORE_API_PATH || pathname.startsWith(`${CORE_API_PATH}/`);
+    return pathname === base || pathname.startsWith(`${base}/`);
   } catch {
     return false;
   }
 }
 
+const isPublicKey = (apiKey: string) => apiKey.startsWith(PUBLIC_KEY_V2_PREFIX);
+
 function isBearerCall(apiKey: string, url: string): boolean {
-  return apiKey.startsWith(PUBLIC_KEY_V2_PREFIX) && isCoreApiUrl(url);
+  return isPublicKey(apiKey) && (isUnderPath(url, CORE_API_PATH) || isUnderPath(url, TELEMETRY_PATH));
 }
 
 /**
@@ -31,6 +35,6 @@ export function authorizationHeader(apiKey: string, url: string): string {
 export function apiKeyHeaders(apiKey: string, url: string): Record<string, string> {
   return {
     Authorization: authorizationHeader(apiKey, url),
-    ...(isBearerCall(apiKey, url) ? { "X-App-Origin": SDK_APP_ORIGIN } : {}),
+    ...(isPublicKey(apiKey) && isUnderPath(url, CORE_API_PATH) ? { "X-App-Origin": SDK_APP_ORIGIN } : {}),
   };
 }
